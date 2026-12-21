@@ -14,14 +14,16 @@ An offline Arabic maths game for first-year preparatory students, built with Flu
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/01-map.jpg" width="230" alt="خريطة الرحلة"><br>خريطة الرحلة</td>
-<td align="center"><img src="docs/screenshots/02-challenges.jpg" width="230" alt="التحديات"><br>التحديات اليومية والزعماء</td>
-<td align="center"><img src="docs/screenshots/03-lesson.jpg" width="230" alt="شرح الدرس"><br>شرح الدرس</td>
+<td align="center"><img src="docs/screenshots/01-map.jpg" width="320" alt="خريطة الرحلة"><br>خريطة الرحلة</td>
+<td align="center"><img src="docs/screenshots/02-challenges.jpg" width="320" alt="التحديات"><br>التحديات اليومية والزعماء</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/04-lab.jpg" width="230" alt="المختبر التفاعلي"><br>المختبر التفاعلي</td>
-<td align="center"><img src="docs/screenshots/05-question.jpg" width="230" alt="سؤال"><br>الأسئلة</td>
-<td align="center"><img src="docs/screenshots/06-shop.jpg" width="230" alt="متجر نُقطة"><br>متجر نُقطة</td>
+<td align="center"><img src="docs/screenshots/03-lesson.jpg" width="320" alt="شرح الدرس"><br>شرح الدرس</td>
+<td align="center"><img src="docs/screenshots/04-lab.jpg" width="320" alt="المختبر التفاعلي"><br>المختبر التفاعلي</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/05-question.jpg" width="320" alt="سؤال"><br>الأسئلة</td>
+<td align="center"><img src="docs/screenshots/06-shop.jpg" width="320" alt="متجر نُقطة"><br>متجر نُقطة</td>
 </tr>
 </table>
 
