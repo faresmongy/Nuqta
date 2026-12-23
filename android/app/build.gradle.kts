@@ -31,11 +31,28 @@ android {
         versionName = flutter.versionName
     }
 
+    // التوقيع يُقرأ من متغيّرات البيئة، فلا يُحفظ أي مفتاح أو كلمة مرور في git.
+    // لو لم تكن المتغيّرات موجودة (بناء محلي بلا مفتاح) يرجع البناء إلى مفتاح
+    // التصحيح حتى يظل `flutter run --release` يعمل.
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("NUQTA_KEYSTORE_PATH")
+            val storePassword = System.getenv("NUQTA_KEYSTORE_PASSWORD")
+            val keyAlias = System.getenv("NUQTA_KEY_ALIAS")
+            val keyPassword = System.getenv("NUQTA_KEY_PASSWORD")
+            if (!storePath.isNullOrBlank() && !storePassword.isNullOrBlank() && !keyAlias.isNullOrBlank() && !keyPassword.isNullOrBlank()) {
+                storeFile = file(storePath)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val hasReleaseKey = !System.getenv("NUQTA_KEYSTORE_PATH").isNullOrBlank()
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }
