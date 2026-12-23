@@ -8,7 +8,7 @@ import '../../utils/bidi.dart';
 import '../../widgets/math_visual_lab.dart' show MathVisualLab;
 import '../core/game_store.dart';
 import '../core/model.dart';
-import '../core/question_bank.dart';
+import '../core/question_source.dart';
 import 'fx.dart';
 import 'launchers.dart';
 import 'question_views.dart';
@@ -17,7 +17,13 @@ class LessonIntroScreen extends StatefulWidget {
   final int lessonIndex;
   /// عند true يُعرض الشرح للمراجعة فقط دون زر بدء التحدي.
   final bool reviewOnly;
-  const LessonIntroScreen({super.key, required this.lessonIndex, this.reviewOnly = false});
+  final QuestionSource source;
+  const LessonIntroScreen({
+    super.key,
+    required this.lessonIndex,
+    this.reviewOnly = false,
+    this.source = const BankQuestionSource(),
+  });
 
   @override
   State<LessonIntroScreen> createState() => _LessonIntroScreenState();
@@ -40,10 +46,10 @@ class _LessonIntroScreenState extends State<LessonIntroScreen> {
   GameQuestion _pickCheck() {
     final r = Random();
     for (var i = 0; i < 30; i++) {
-      final q = QuestionBank.randomGenerated(widget.lessonIndex, r, maxLevel: 1);
+      final q = widget.source.randomGenerated(widget.lessonIndex, r, maxLevel: 1);
       if (q.isQuick) return q;
     }
-    return QuestionBank.fixed(widget.lessonIndex, 0);
+    return widget.source.fixed(widget.lessonIndex, 0);
   }
 
   @override

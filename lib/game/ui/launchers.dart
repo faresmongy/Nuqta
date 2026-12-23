@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/curriculum.dart';
 import '../core/game_store.dart';
-import '../core/model.dart';
-import '../core/question_bank.dart';
+import '../core/question_source.dart';
 import 'fx.dart';
 import 'lesson_intro.dart';
 import 'practice_screen.dart';
@@ -19,74 +18,64 @@ int unitOfLesson(int li) {
   return curriculum.length - 1;
 }
 
-PracticeConfig lessonConfig(int li) {
+PracticeConfig lessonConfig(int li, {QuestionSource source = const BankQuestionSource()}) {
   final u = unitOfLesson(li);
   return PracticeConfig(
     kind: SessionKind.lesson,
     title: allLessons[li].title,
     lessonIndex: li,
     unitIndex: u,
-    questions: QuestionBank.lessonSession(li, Random()),
+    questions: source.lessonSession(li, Random()),
     lives: 5,
     accent: GC.world(u),
-    again: () => lessonConfig(li),
+    again: () => lessonConfig(li, source: source),
   );
 }
 
-Widget lessonPracticeScreen(int li) => PracticeScreen(config: lessonConfig(li));
+Widget lessonPracticeScreen(int li, {QuestionSource source = const BankQuestionSource()}) =>
+    PracticeScreen(config: lessonConfig(li, source: source));
 
-PracticeConfig bossConfig(int unit) => PracticeConfig(
+PracticeConfig bossConfig(int unit, {QuestionSource source = const BankQuestionSource()}) => PracticeConfig(
       kind: SessionKind.boss,
       title: 'زعيم ${curriculum[unit].title}',
       unitIndex: unit,
-      questions: QuestionBank.bossSession(unit, Random()),
+      questions: source.bossSession(unit, Random()),
       lives: 3,
       accent: GC.world(unit),
       boss: true,
-      again: () => bossConfig(unit),
+      again: () => bossConfig(unit, source: source),
     );
 
-PracticeConfig dailyConfig() {
+PracticeConfig dailyConfig({QuestionSource source = const BankQuestionSource()}) {
   final store = GameStore.instance;
   final played = store.playedLessons;
   return PracticeConfig(
     kind: SessionKind.daily,
     title: 'تحدّي اليوم',
-    questions: QuestionBank.dailySession(store.now(), played.isEmpty ? [0] : played),
+    questions: source.dailySession(store.now(), played.isEmpty ? [0] : played),
     accent: GC.orange,
   );
 }
 
-PracticeConfig reviewConfig() {
+PracticeConfig reviewConfig({QuestionSource source = const BankQuestionSource()}) {
   final store = GameStore.instance;
   final specs = store.mistakes.take(10).toList();
   return PracticeConfig(
     kind: SessionKind.review,
     title: 'معمل الأخطاء',
-    questions: QuestionBank.reviewSession(specs),
+    questions: source.reviewSession(specs),
     accent: GC.red,
   );
 }
 
-PracticeConfig weakConfig() {
+PracticeConfig weakConfig({QuestionSource source = const BankQuestionSource()}) {
   final store = GameStore.instance;
-  final weak = store.weakestLessons;
-  final r = Random();
-  final lessons = weak.isEmpty ? [0] : weak;
-  final qs = <GameQuestion>[];
-  final seen = <String>{};
-  var guard = 0;
-  while (qs.length < 10 && guard < 100) {
-    guard++;
-    final q = QuestionBank.randomGenerated(lessons[r.nextInt(lessons.length)], r);
-    if (seen.add(q.prompt)) qs.add(q);
-  }
   return PracticeConfig(
     kind: SessionKind.review,
     title: 'تقوية نقاط الضعف',
-    questions: qs,
+    questions: source.weakSession(store.weakestLessons, Random()),
     accent: GC.blue,
-    again: weakConfig,
+    again: () => weakConfig(source: source),
   );
 }
 

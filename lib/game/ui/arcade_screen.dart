@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/game_store.dart';
 import '../core/model.dart';
-import '../core/question_bank.dart';
+import '../core/question_source.dart';
 import 'fx.dart';
 import 'practice_screen.dart';
 import 'question_views.dart';
@@ -13,7 +13,8 @@ import 'result_screen.dart';
 
 /// سباق الدقيقة: أجب أكبر عدد من الأسئلة السريعة قبل انتهاء الوقت.
 class ArcadeScreen extends StatefulWidget {
-  const ArcadeScreen({super.key});
+  final QuestionSource source;
+  const ArcadeScreen({super.key, this.source = const BankQuestionSource()});
 
   @override
   State<ArcadeScreen> createState() => _ArcadeScreenState();
@@ -38,7 +39,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
   int qKey = 0;
   int confetti = 0;
   String flash = '';
-  late GameQuestion q = QuestionBank.arcadeQuestion(random, pool);
+  late GameQuestion q = widget.source.arcadeQuestion(random, pool);
 
   @override
   void dispose() {
@@ -86,7 +87,7 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     Future<void>.delayed(Duration(milliseconds: ok ? 380 : 1100), () {
       if (!mounted || ended) return;
       setState(() {
-        q = QuestionBank.arcadeQuestion(random, pool);
+        q = widget.source.arcadeQuestion(random, pool);
         locked = false;
         flash = '';
         qKey++;
