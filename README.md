@@ -215,6 +215,21 @@ flutter test
 flutter analyze
 ```
 
+## Technical decisions
+
+- **Flutter and Dart.** One codebase for Android and Windows, and the framework handles Arabic right-to-left layout without a second stylesheet.
+- **Every answer decided in one `AnswerChecker`.** The five question types used to check themselves in their own places, which drifted; one class keeps the rule in one spot.
+- **Question generation behind a `QuestionSource` seam**, so tests can drive it with a fixed seed and get the same questions twice.
+- **Progress in `shared_preferences` as plain JSON.** No account, no server and no network, which is what makes offline a property of the build rather than a promise.
+- **No `INTERNET` permission in the release manifest**, so the offline claim can be checked rather than believed.
+
+## Problems hit and how they were fixed
+
+- Saved progress was being lost, and the level formula disagreed with itself between screens. Both were fixed in one change that put the formula in one place.
+- A bad saved state crashed the screen it was read on. It now shows a message and carries on.
+- The map node animation was built on first use, which stuttered. It is now built in `initState`.
+- The release build needed the Kotlin Gradle plugin applied in the app module before it would assemble.
+
 ## حدود معروفة
 
 - الفصل الدراسي الأول فقط: 16 درسًا من أربع وحدات، ولا يحتوي التطبيق محتوى الفصل الثاني.
