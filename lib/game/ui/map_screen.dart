@@ -281,7 +281,15 @@ class _LessonNode extends StatefulWidget {
 }
 
 class _LessonNodeState extends State<_LessonNode> with SingleTickerProviderStateMixin {
-  late final AnimationController pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat(reverse: true);
+  // يُنشأ في initState لا في أول استخدام، حتى لا يُنشأ داخل dispose بعد أن
+  // يصبح العنصر غير نشط فيرمي Flutter استثناء.
+  late final AnimationController pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat(reverse: true);
+  }
 
   @override
   void dispose() {
