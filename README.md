@@ -10,6 +10,17 @@ An offline Arabic maths game for first-year preparatory students, built with Flu
 **Stack:** Flutter, Dart, shared_preferences, Arabic RTL.
 **Build:** `flutter pub get`, `flutter test`, `flutter build apk --release`.
 
+## هل يعمل التطبيق بدون إنترنت؟
+
+نعم، النسخة الحالية تعمل بالكامل بدون اتصال بالإنترنت:
+
+- لا يوجد إذن `INTERNET` في `android/app/src/main/AndroidManifest.xml`.
+- لا يوجد أي كود شبكة في `lib/` (لا `package:http`، ولا `dart:io`، ولا أي طلب API).
+- كل الأسئلة تُولَّد داخل التطبيق، وكل التقدّم (الخبرة والنجوم والجواهر) محفوظ محليًا عبر `shared_preferences`.
+- الخط والأيقونة مضمّنان في `assets/`، والمؤثرات الصوتية مجرد اهتزاز من النظام (`HapticFeedback`).
+
+ملاحظة واحدة: نسخة التصحيح (debug) تضيف إذن `INTERNET` من Flutter نفسها لأجل إعادة التحميل الساخن، لكن التطبيق لا يستخدمه. نسخة الإصدار (`flutter build apk --release`) لا تطلبه.
+
 ## لقطات الشاشة
 
 <table>
