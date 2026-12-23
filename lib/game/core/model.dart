@@ -3,9 +3,6 @@ import 'dart:math';
 /// أنواع الأسئلة في اللعبة.
 enum QType { choice, trueFalse, input, order, match }
 
-/// نتيجة فحص إجابة مكتوبة.
-enum CheckResult { correct, wrong, notSimplified }
-
 /// سؤال واحد داخل اللعبة. كل سؤال يحمل [spec] يعيد توليده بالضبط
 /// (مهم لبنك الأخطاء والتحدي اليومي).
 class GameQuestion {
@@ -193,28 +190,6 @@ Fr? _parseDecimal(String s) {
   }
   if (neg) num = -num;
   return Fr(num, den);
-}
-
-CheckResult checkInput(GameQuestion q, String raw) {
-  final got = parseNumber(raw);
-  if (got == null) return CheckResult.wrong;
-  var matches = false;
-  for (final a in q.answers) {
-    final want = parseNumber(a);
-    if (want != null && want == got) {
-      matches = true;
-      break;
-    }
-  }
-  if (!matches) return CheckResult.wrong;
-  final s = normalizeDigits(raw).replaceAll(' ', '');
-  if (s.contains('/')) {
-    final parts = s.split('/');
-    final a = int.tryParse(parts[0].replaceAll('-', '').replaceAll('−', ''));
-    final b = int.tryParse(parts[1]);
-    if (a != null && b != null && gcd(a, b) > 1) return CheckResult.notSimplified;
-  }
-  return CheckResult.correct;
 }
 
 // ───────────────────────── بناء الأسئلة ─────────────────────────

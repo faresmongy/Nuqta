@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nuqta_learning/data/curriculum.dart';
+import 'package:nuqta_learning/game/core/answer_checker.dart';
 import 'package:nuqta_learning/game/core/model.dart';
 import 'package:nuqta_learning/game/core/question_bank.dart';
 
@@ -24,7 +25,7 @@ void main() {
             expect(q.options.toSet().length, 4, reason: tag);
             expect(q.answerIndex, inInclusiveRange(0, 3), reason: tag);
           } else if (q.type == QType.input) {
-            expect(checkInput(q, q.answers.first), CheckResult.correct, reason: tag);
+            expect(AnswerChecker.check(q, InputAnswer(q.answers.first)), Verdict.correct, reason: tag);
           }
         }
       }
@@ -52,11 +53,12 @@ void main() {
 
   test('فحص الإجابات المكتوبة', () {
     GameQuestion q(String a) => inputQ('س', a);
-    expect(checkInput(q('3/4'), '0.75'), CheckResult.correct);
-    expect(checkInput(q('3/4'), '6/8'), CheckResult.notSimplified);
-    expect(checkInput(q('-5'), '−5'), CheckResult.correct);
-    expect(checkInput(q('7'), '٧'), CheckResult.correct);
-    expect(checkInput(q('7'), 'abc'), CheckResult.wrong);
-    expect(checkInput(q('1/2'), '2'), CheckResult.wrong);
+    Verdict check(GameQuestion question, String typed) => AnswerChecker.check(question, InputAnswer(typed));
+    expect(check(q('3/4'), '0.75'), Verdict.correct);
+    expect(check(q('3/4'), '6/8'), Verdict.notSimplified);
+    expect(check(q('-5'), '−5'), Verdict.correct);
+    expect(check(q('7'), '٧'), Verdict.correct);
+    expect(check(q('7'), 'abc'), Verdict.wrong);
+    expect(check(q('1/2'), '2'), Verdict.wrong);
   });
 }

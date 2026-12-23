@@ -9,6 +9,7 @@ import '../core/model.dart';
 import '../core/question_source.dart';
 import 'fx.dart';
 import 'practice_screen.dart';
+import '../core/answer_checker.dart';
 import 'question_views.dart';
 import 'result_screen.dart';
 

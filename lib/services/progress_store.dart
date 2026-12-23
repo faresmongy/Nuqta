@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/curriculum.dart';
 import '../data/prefs_store.dart';
+import '../game/core/model.dart' show normalizeDigits;
 
 class ProgressStore extends ChangeNotifier {
   ProgressStore._();
@@ -77,13 +78,5 @@ int starsForScore(int correctOnFirstTry, int total) {
   return 0;
 }
 
-String normalizeArabicDigits(String value) {
-  const arabicIndic = '٠١٢٣٤٥٦٧٨٩';
-  const easternArabicIndic = '۰۱۲۳۴۵۶۷۸۹';
-  var result = value;
-  for (var i = 0; i < 10; i++) {
-    result = result.replaceAll(arabicIndic[i], '$i');
-    result = result.replaceAll(easternArabicIndic[i], '$i');
-  }
-  return result;
-}
+/// توحيد الأرقام العربية والفارسية، من مكان واحد في طبقة النطاق.
+String normalizeArabicDigits(String value) => normalizeDigits(value);

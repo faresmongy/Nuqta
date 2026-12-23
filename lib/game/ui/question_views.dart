@@ -3,10 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../utils/bidi.dart';
+import '../core/answer_checker.dart';
 import '../core/model.dart';
 import 'fx.dart';
-
-enum Verdict { correct, wrong, notSimplified }
 
 /// وسيط بين الشاشة الأم وواجهة السؤال: يخبرها هل الإجابة جاهزة، ويفحصها عند الطلب.
 class QController extends ChangeNotifier {
@@ -156,7 +155,7 @@ class _ChoiceViewState extends State<_ChoiceView> {
     return wrong.take(2).toSet();
   }
 
-  Verdict _verdict() => selected == widget.q.answerIndex ? Verdict.correct : Verdict.wrong;
+  Verdict _verdict() => AnswerChecker.check(widget.q, ChoiceAnswer(selected ?? -1));
 
   void _tap(int i) {
     if (widget.locked) return;
@@ -207,7 +206,7 @@ class _TrueFalseView extends StatefulWidget {
 class _TrueFalseViewState extends State<_TrueFalseView> {
   int? selected;
 
-  Verdict _verdict() => selected == widget.q.answerIndex ? Verdict.correct : Verdict.wrong;
+  Verdict _verdict() => AnswerChecker.check(widget.q, ChoiceAnswer(selected ?? -1));
 
   void _tap(int i) {
     if (widget.locked) return;
@@ -280,12 +279,7 @@ class _InputViewState extends State<_InputView> {
   Verdict? shown;
 
   Verdict _verdict() {
-    final r = checkInput(widget.q, text);
-    final v = switch (r) {
-      CheckResult.correct => Verdict.correct,
-      CheckResult.wrong => Verdict.wrong,
-      CheckResult.notSimplified => Verdict.notSimplified,
-    };
+    final v = AnswerChecker.check(widget.q, InputAnswer(text));
     setState(() => shown = v);
     return v;
   }
@@ -414,12 +408,10 @@ class _OrderViewState extends State<_OrderView> {
     return true;
   }
 
-  Verdict _verdict() {
-    for (var i = 0; i < placed.length; i++) {
-      if (shuffled[placed[i]] != i) return Verdict.wrong;
-    }
-    return Verdict.correct;
-  }
+  Verdict _verdict() => AnswerChecker.check(
+        widget.q,
+        OrderAnswer([for (var i = 0; i < placed.length; i++) shuffled[placed[i]]]),
+      );
 
   void _toggle(int pos) {
     if (widget.locked) return;
@@ -510,12 +502,7 @@ class _MatchViewState extends State<_MatchView> {
     leftOrder = List.generate(widget.q.pairs.length, (i) => i)..shuffle(r);
   }
 
-  Verdict _verdict() {
-    for (final e in matched.entries) {
-      if (e.key != e.value) return Verdict.wrong;
-    }
-    return Verdict.correct;
-  }
+  Verdict _verdict() => AnswerChecker.check(widget.q, MatchAnswer(matched));
 
   void _tapRight(int i) {
     if (widget.locked) return;
