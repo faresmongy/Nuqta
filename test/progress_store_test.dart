@@ -49,16 +49,32 @@ void main() {
     expect(store.xp, 0);
   });
 
-  test('computes level and XP to next level', () async {
+  test('computes level and XP to next level from the level formula the screens use', () async {
     await freshStore({'faris_xp': 250});
-    expect(store.level, 3);
+    expect(store.level, 2);
     expect(store.xpToNextLevel, 50);
+    await freshStore({'faris_xp': 0});
+    expect(store.level, 1);
+    await freshStore({'faris_xp': 100});
+    expect(store.level, 2);
+    await freshStore({'faris_xp': 300});
+    expect(store.level, 3);
   });
 
-  test('ignores corrupted stored stars', () async {
+  test('ignores out-of-range stored stars', () async {
     await freshStore({'faris_stars': List<String>.filled(totalLessons, '9')});
     expect(store.totalStars, 0);
-    await freshStore({'faris_stars': ['1', '2']});
+    await freshStore({'faris_stars': List<String>.filled(totalLessons, 'x')});
     expect(store.totalStars, 0);
+  });
+
+  test('keeps a saved star list that does not match the lesson count', () async {
+    await freshStore({'faris_stars': ['1', '2']});
+    expect(store.starsForLesson(0), 1);
+    expect(store.starsForLesson(1), 2);
+    expect(store.starsForLesson(2), 0);
+    expect(store.bestStars.length, totalLessons);
+    await freshStore({'faris_stars': [...List<String>.filled(totalLessons, '3'), '3', '3']});
+    expect(store.totalStars, totalLessons * 3);
   });
 }

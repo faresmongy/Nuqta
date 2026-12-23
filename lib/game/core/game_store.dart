@@ -4,20 +4,11 @@ import '../../data/curriculum.dart';
 import '../../data/prefs_store.dart';
 import '../../services/progress_store.dart';
 import 'badges.dart';
+import 'levels.dart';
 import 'session.dart';
 import 'shop.dart';
 
 int dayNumber(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
-
-int levelForXp(int xp) {
-  var l = 1;
-  while (50 * (l + 1) * l <= xp) {
-    l++;
-  }
-  return l;
-}
-
-int xpForLevelStart(int level) => 50 * level * (level - 1);
 
 class GameStore extends ChangeNotifier {
   GameStore._();
@@ -75,21 +66,25 @@ class GameStore extends ChangeNotifier {
     bossesDefeated = p.listOr('g_boss').map(int.tryParse).whereType<int>().toSet();
     badges = p.listOr('g_badges').toSet();
     mistakes = p.listOr('g_mistakes').toList();
+    // ترحيل: نحتفظ بما حفظه اللاعب ونكمل الناقص، بدل إسقاط القائمة كلها
+    // لو تغيّر عدد الدروس بين إصدارين.
     mastery = List<double>.filled(totalLessons, 0);
     attempts = List<int>.filled(totalLessons, 0);
     final m = p.listOr('g_mastery');
-    if (m.length == totalLessons) {
-      for (var i = 0; i < totalLessons; i++) {
-        mastery[i] = (double.tryParse(m[i]) ?? 0).clamp(0, 1).toDouble();
-      }
+    for (var i = 0; i < totalLessons && i < m.length; i++) {
+      mastery[i] = (double.tryParse(m[i]) ?? 0).clamp(0, 1).toDouble();
     }
     final a = p.listOr('g_attempts');
-    if (a.length == totalLessons) {
-      for (var i = 0; i < totalLessons; i++) {
-        attempts[i] = int.tryParse(a[i]) ?? 0;
-      }
+    for (var i = 0; i < totalLessons && i < a.length; i++) {
+      attempts[i] = int.tryParse(a[i]) ?? 0;
     }
-    _expireStreak();
+    if (m.isNotEmpty && m.length != totalLessons) {
+      await p.setStringList('g_mastery', mastery.map((e) => e.toStringAsFixed(3)).toList());
+    }
+    if (a.isNotEmpty && a.length != totalLessons) {
+      await p.setStringList('g_attempts', attempts.map((e) => '$e').toList());
+    }
+    if (_expireStreak()) await _save();
   }
 
   Future<void> _save() async {
@@ -195,12 +190,15 @@ class GameStore extends ChangeNotifier {
     );
   }
 
-  void _expireStreak() {
-    if (lastPlayDay == 0 || streak == 0) return;
+  /// يصفّر السلسلة لو انقطعت، ويعيد true لو تغيّرت حتى تُحفظ.
+  bool _expireStreak() {
+    if (lastPlayDay == 0 || streak == 0) return false;
     final today = now();
     final last = _fromDay(lastPlayDay);
     final diff = DateTime(today.year, today.month, today.day).difference(DateTime(last.year, last.month, last.day)).inDays;
-    if (diff > 1) streak = 0;
+    if (diff <= 1) return false;
+    streak = 0;
+    return true;
   }
 
   DateTime _fromDay(int d) => DateTime(d ~/ 10000, (d ~/ 100) % 100, d % 100);
@@ -244,7 +242,22 @@ class GameStore extends ChangeNotifier {
   }
 
   /// يسجّل نتيجة جلسة ويحسب المكافآت.
+  ///
+  /// كل الحساب يجري في الذاكرة أولًا، ثم يُحفظ المتجران معًا. لو فشل أي حفظ
+  /// ترجع الحالة كما كانت، فلا يُحفظ نصف تقدم.
   Future<SessionOutcome> finishSession(SessionSummary s) async {
+    final gameBefore = _snapshot();
+    final progressBefore = progress.snapshot();
+    try {
+      return await _applySession(s);
+    } catch (_) {
+      _restore(gameBefore);
+      progress.restore(progressBefore);
+      rethrow;
+    }
+  }
+
+  Future<SessionOutcome> _applySession(SessionSummary s) async {
     final oldLevel = level;
     final correct = s.correct;
     final total = s.total;
@@ -299,7 +312,6 @@ class GameStore extends ChangeNotifier {
           xp = xp ~/ 2;
           gain = gain ~/ 3;
         }
-        await progress.recordLesson(index: s.lessonIndex, stars: stars, gainedXp: xp);
       case SessionKind.boss:
         xp = correct * 8 + comboBonus + (s.won ? 80 : 10);
         gain = s.won ? 30 : 3;
@@ -310,7 +322,6 @@ class GameStore extends ChangeNotifier {
           xp = xp ~/ 2;
           gain = 8;
         }
-        await progress.addXp(xp);
       case SessionKind.daily:
         xp = correct * 10 + 30;
         gain = 10 + correct * 2;
@@ -322,7 +333,6 @@ class GameStore extends ChangeNotifier {
           xp = xp ~/ 3;
           gain = 2;
         }
-        await progress.addXp(xp);
       case SessionKind.arcade:
         xp = s.arcadeScore * 4;
         gain = s.arcadeScore ~/ 3;
@@ -331,12 +341,17 @@ class GameStore extends ChangeNotifier {
           newRecord = s.arcadeScore > 0;
           gain += 5;
         }
-        await progress.addXp(xp);
       case SessionKind.review:
         xp = correct * 8;
         gain = correct ~/ 2;
-        await progress.addXp(xp);
     }
+    // تُكتب الخبرة مرة واحدة بعد حساب كل شيء.
+    if (s.kind == SessionKind.lesson) {
+      await progress.recordLesson(index: s.lessonIndex, stars: stars, gainedXp: xp);
+    } else {
+      await progress.addXp(xp);
+    }
+
     gems += gain;
 
     if (total > 0 && correct == total && s.won && (s.kind == SessionKind.lesson || s.kind == SessionKind.boss || s.kind == SessionKind.daily)) {
@@ -370,4 +385,68 @@ class GameStore extends ChangeNotifier {
       newArcadeRecord: newRecord,
     );
   }
+
+  GameSnapshot _snapshot() => (
+        totalAnswered: totalAnswered,
+        totalCorrect: totalCorrect,
+        attempts: List<int>.from(attempts),
+        mastery: List<double>.from(mastery),
+        mistakes: List<String>.from(mistakes),
+        mistakesCleared: mistakesCleared,
+        bestCombo: bestCombo,
+        sessions: sessions,
+        streak: streak,
+        bestStreak: bestStreak,
+        lastPlayDay: lastPlayDay,
+        dailyDoneDay: dailyDoneDay,
+        dailyCount: dailyCount,
+        arcadeBest: arcadeBest,
+        perfectSessions: perfectSessions,
+        gems: gems,
+        badges: Set<String>.from(badges),
+        bossesDefeated: Set<int>.from(bossesDefeated),
+      );
+
+  void _restore(GameSnapshot g) {
+    totalAnswered = g.totalAnswered;
+    totalCorrect = g.totalCorrect;
+    attempts = List<int>.from(g.attempts);
+    mastery = List<double>.from(g.mastery);
+    mistakes = List<String>.from(g.mistakes);
+    mistakesCleared = g.mistakesCleared;
+    bestCombo = g.bestCombo;
+    sessions = g.sessions;
+    streak = g.streak;
+    bestStreak = g.bestStreak;
+    lastPlayDay = g.lastPlayDay;
+    dailyDoneDay = g.dailyDoneDay;
+    dailyCount = g.dailyCount;
+    arcadeBest = g.arcadeBest;
+    perfectSessions = g.perfectSessions;
+    gems = g.gems;
+    badges = Set<String>.from(g.badges);
+    bossesDefeated = Set<int>.from(g.bossesDefeated);
+    notifyListeners();
+  }
 }
+
+typedef GameSnapshot = ({
+  int totalAnswered,
+  int totalCorrect,
+  List<int> attempts,
+  List<double> mastery,
+  List<String> mistakes,
+  int mistakesCleared,
+  int bestCombo,
+  int sessions,
+  int streak,
+  int bestStreak,
+  int lastPlayDay,
+  int dailyDoneDay,
+  int dailyCount,
+  int arcadeBest,
+  int perfectSessions,
+  int gems,
+  Set<String> badges,
+  Set<int> bossesDefeated,
+});

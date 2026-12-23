@@ -2,8 +2,13 @@ import 'package:flutter/foundation.dart';
 
 import '../data/curriculum.dart';
 import '../data/prefs_store.dart';
+import '../game/core/levels.dart';
 import '../game/core/model.dart' show normalizeDigits;
 
+/// تقدم اللاعب في الدروس: نقاط الخبرة وأفضل نجوم لكل درس.
+///
+/// المفاتيح القديمة (`faris_xp` و`faris_stars`) باقية كما هي حتى تُحدَّث
+/// النسخة المثبتة فوق القديمة دون فقدان تقدم أي لاعب.
 class ProgressStore extends ChangeNotifier {
   ProgressStore._();
   static final ProgressStore instance = ProgressStore._();
@@ -17,23 +22,35 @@ class ProgressStore extends ChangeNotifier {
     final p = _prefs = await PrefsStore.open();
     bestStars = List<int>.filled(totalLessons, 0);
     xp = p.intOr('faris_xp', 0).clamp(0, 100000000).toInt();
+
+    // ترحيل: أي قائمة نجوم محفوظة تُقرأ عنصرًا بعنصر. لو تغيّر عدد الدروس
+    // في إصدار جديد نحتفظ بالقيم الموجودة ونكمل الباقي بأصفار، بدل إسقاط
+    // تقدم اللاعب كله.
     final stored = p.listOr('faris_stars');
-    if (stored.length == totalLessons) {
-      final parsed = stored.map(int.tryParse).toList();
-      if (parsed.every((v) => v != null && v >= 0 && v <= 3)) {
-        bestStars = parsed.cast<int>();
-      }
+    for (var i = 0; i < totalLessons && i < stored.length; i++) {
+      final value = int.tryParse(stored[i].trim());
+      if (value != null && value >= 0 && value <= 3) bestStars[i] = value;
     }
     lessonsAttempted = bestStars.where((s) => s > 0).length;
+
+    if (stored.isNotEmpty && stored.length != totalLessons) {
+      await _writeStars();
+    }
   }
 
-  int starsForLesson(int index) => bestStars[index];
-  bool isLessonCompleted(int index) => bestStars[index] >= 2;
+  int starsForLesson(int index) {
+    if (index < 0 || index >= bestStars.length) return 0;
+    return bestStars[index];
+  }
+
+  bool isLessonCompleted(int index) => starsForLesson(index) >= 2;
   int get completedLessons => bestStars.where((s) => s >= 2).length;
   int get totalStars => bestStars.fold(0, (a, b) => a + b);
   double get progress => totalLessons == 0 ? 0 : completedLessons / totalLessons;
-  int get level => xp ~/ 100 + 1;
-  int get xpToNextLevel => 100 - (xp % 100);
+
+  /// المستوى من نفس الصيغة التي تعرضها الشاشات وتحسبها الشارات.
+  int get level => levelForXp(xp);
+  int get xpToNextLevel => xpForLevelStart(level + 1) - xp;
 
   /// يضيف نقاط خبرة من وضع لا يرتبط بدرس (تحدٍّ يومي، زعيم، سباق...).
   Future<void> addXp(int gained) async {
@@ -58,7 +75,7 @@ class ProgressStore extends ChangeNotifier {
     lessonsAttempted = bestStars.where((s) => s > 0).length;
     try {
       await _prefs?.setInt('faris_xp', xp);
-      await _prefs?.setStringList('faris_stars', bestStars.map((v) => '$v').toList());
+      await _writeStars();
       notifyListeners();
     } catch (_) {
       xp = oldXp;
@@ -67,7 +84,23 @@ class ProgressStore extends ChangeNotifier {
       rethrow;
     }
   }
+
+  Future<void> _writeStars() async {
+    await _prefs?.setStringList('faris_stars', bestStars.map((v) => '$v').toList());
+  }
+
+  /// لقطة من الحالة تُستخدم للرجوع عنها لو فشل الحفظ في منتصف جلسة.
+  ProgressSnapshot snapshot() => (xp: xp, stars: List<int>.from(bestStars), lessonsAttempted: lessonsAttempted);
+
+  void restore(ProgressSnapshot s) {
+    xp = s.xp;
+    bestStars = List<int>.from(s.stars);
+    lessonsAttempted = s.lessonsAttempted;
+    notifyListeners();
+  }
 }
+
+typedef ProgressSnapshot = ({int xp, List<int> stars, int lessonsAttempted});
 
 int starsForScore(int correctOnFirstTry, int total) {
   if (total <= 0) return 0;
