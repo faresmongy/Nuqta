@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/curriculum.dart';
 import '../core/game_store.dart';
+import '../core/session.dart';
 import '../core/question_source.dart';
 import 'fx.dart';
 import 'lesson_intro.dart';

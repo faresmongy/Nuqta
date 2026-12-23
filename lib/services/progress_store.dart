@@ -1,23 +1,23 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/curriculum.dart';
+import '../data/prefs_store.dart';
 
 class ProgressStore extends ChangeNotifier {
   ProgressStore._();
   static final ProgressStore instance = ProgressStore._();
 
-  SharedPreferences? _prefs;
+  PrefsStore? _prefs;
   int xp = 0;
   List<int> bestStars = List<int>.filled(totalLessons, 0);
   int lessonsAttempted = 0;
 
   Future<void> load() async {
-    _prefs = await SharedPreferences.getInstance();
+    final p = _prefs = await PrefsStore.open();
     bestStars = List<int>.filled(totalLessons, 0);
-    xp = (_prefs!.getInt('faris_xp') ?? 0).clamp(0, 100000000).toInt();
-    final stored = _prefs!.getStringList('faris_stars');
-    if (stored != null && stored.length == totalLessons) {
+    xp = p.intOr('faris_xp', 0).clamp(0, 100000000).toInt();
+    final stored = p.listOr('faris_stars');
+    if (stored.length == totalLessons) {
       final parsed = stored.map(int.tryParse).toList();
       if (parsed.every((v) => v != null && v >= 0 && v <= 3)) {
         bestStars = parsed.cast<int>();

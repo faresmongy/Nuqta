@@ -1,66 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/curriculum.dart';
+import '../../data/prefs_store.dart';
 import '../../services/progress_store.dart';
 import 'badges.dart';
+import 'session.dart';
 import 'shop.dart';
-
-enum SessionKind { lesson, boss, daily, arcade, review }
-
-class AnswerRecord {
-  final String spec;
-  final int lessonIndex;
-  final bool firstTryCorrect;
-  const AnswerRecord(this.spec, this.lessonIndex, this.firstTryCorrect);
-}
-
-class SessionSummary {
-  final SessionKind kind;
-  final int lessonIndex; // للدرس
-  final int unitIndex; // للزعيم
-  final List<AnswerRecord> records;
-  final int maxCombo;
-  final bool won;
-  final int arcadeScore;
-  const SessionSummary({
-    required this.kind,
-    this.lessonIndex = 0,
-    this.unitIndex = 0,
-    this.records = const [],
-    this.maxCombo = 0,
-    this.won = true,
-    this.arcadeScore = 0,
-  });
-
-  int get correct => records.where((r) => r.firstTryCorrect).length;
-  int get total => records.length;
-}
-
-class SessionOutcome {
-  final int xp;
-  final int gems;
-  final int stars;
-  final bool leveledUp;
-  final int newLevel;
-  final int streak;
-  final bool streakIncreased;
-  final List<BadgeDef> newBadges;
-  final bool firstClear;
-  final bool newArcadeRecord;
-  const SessionOutcome({
-    this.xp = 0,
-    this.gems = 0,
-    this.stars = 0,
-    this.leveledUp = false,
-    this.newLevel = 1,
-    this.streak = 0,
-    this.streakIncreased = false,
-    this.newBadges = const [],
-    this.firstClear = false,
-    this.newArcadeRecord = false,
-  });
-}
 
 int dayNumber(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
@@ -78,7 +23,7 @@ class GameStore extends ChangeNotifier {
   GameStore._();
   static final GameStore instance = GameStore._();
 
-  SharedPreferences? _prefs;
+  PrefsStore? _prefs;
   final ProgressStore progress = ProgressStore.instance;
 
   bool onboarded = false;
@@ -108,39 +53,38 @@ class GameStore extends ChangeNotifier {
   DateTime Function() now = DateTime.now;
 
   Future<void> load() async {
-    _prefs = await SharedPreferences.getInstance();
-    final p = _prefs!;
-    onboarded = p.getBool('g_onboarded') ?? false;
-    name = p.getString('g_name') ?? '';
-    colorIndex = (p.getInt('g_color') ?? 0).clamp(0, mascotColors.length - 1).toInt();
-    hatIndex = (p.getInt('g_hat') ?? 0).clamp(0, 6).toInt();
-    owned = {'c0', 'h0', ...(p.getStringList('g_owned') ?? const <String>[])};
-    gems = (p.getInt('g_gems') ?? 0).clamp(0, 1000000).toInt();
-    streak = p.getInt('g_streak') ?? 0;
-    bestStreak = p.getInt('g_best_streak') ?? 0;
-    lastPlayDay = p.getInt('g_last_day') ?? 0;
-    dailyDoneDay = p.getInt('g_daily_day') ?? 0;
-    dailyCount = p.getInt('g_daily_count') ?? 0;
-    arcadeBest = p.getInt('g_arcade') ?? 0;
-    totalCorrect = p.getInt('g_correct') ?? 0;
-    totalAnswered = p.getInt('g_answered') ?? 0;
-    perfectSessions = p.getInt('g_perfect') ?? 0;
-    sessions = p.getInt('g_sessions') ?? 0;
-    bestCombo = p.getInt('g_combo') ?? 0;
-    mistakesCleared = p.getInt('g_cleared') ?? 0;
-    bossesDefeated = (p.getStringList('g_boss') ?? const <String>[]).map(int.tryParse).whereType<int>().toSet();
-    badges = (p.getStringList('g_badges') ?? const <String>[]).toSet();
-    mistakes = List<String>.from(p.getStringList('g_mistakes') ?? const <String>[]);
+    final p = _prefs = await PrefsStore.open();
+    onboarded = p.boolOr('g_onboarded', false);
+    name = p.stringOr('g_name', '');
+    colorIndex = p.intOr('g_color', 0).clamp(0, mascotColors.length - 1).toInt();
+    hatIndex = p.intOr('g_hat', 0).clamp(0, 6).toInt();
+    owned = {'c0', 'h0', ...p.listOr('g_owned')};
+    gems = p.intOr('g_gems', 0).clamp(0, 1000000).toInt();
+    streak = p.intOr('g_streak', 0);
+    bestStreak = p.intOr('g_best_streak', 0);
+    lastPlayDay = p.intOr('g_last_day', 0);
+    dailyDoneDay = p.intOr('g_daily_day', 0);
+    dailyCount = p.intOr('g_daily_count', 0);
+    arcadeBest = p.intOr('g_arcade', 0);
+    totalCorrect = p.intOr('g_correct', 0);
+    totalAnswered = p.intOr('g_answered', 0);
+    perfectSessions = p.intOr('g_perfect', 0);
+    sessions = p.intOr('g_sessions', 0);
+    bestCombo = p.intOr('g_combo', 0);
+    mistakesCleared = p.intOr('g_cleared', 0);
+    bossesDefeated = p.listOr('g_boss').map(int.tryParse).whereType<int>().toSet();
+    badges = p.listOr('g_badges').toSet();
+    mistakes = p.listOr('g_mistakes').toList();
     mastery = List<double>.filled(totalLessons, 0);
     attempts = List<int>.filled(totalLessons, 0);
-    final m = p.getStringList('g_mastery');
-    if (m != null && m.length == totalLessons) {
+    final m = p.listOr('g_mastery');
+    if (m.length == totalLessons) {
       for (var i = 0; i < totalLessons; i++) {
         mastery[i] = (double.tryParse(m[i]) ?? 0).clamp(0, 1).toDouble();
       }
     }
-    final a = p.getStringList('g_attempts');
-    if (a != null && a.length == totalLessons) {
+    final a = p.listOr('g_attempts');
+    if (a.length == totalLessons) {
       for (var i = 0; i < totalLessons; i++) {
         attempts[i] = int.tryParse(a[i]) ?? 0;
       }
