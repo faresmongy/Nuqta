@@ -99,6 +99,21 @@ class QuestionBank {
     return q.withMeta(spec: '$li:$g:$seed', lessonIndex: li, level: gen.level);
   }
 
+  /// للاختبارات: يبني السؤال بمولّد عشوائي يوفّره الاختبار (ليسجّل المدى).
+  static GameQuestion buildWith(int li, int g, Rng rng) {
+    if (li < 0 || li >= _gens.length) {
+      throw ArgumentError.value(li, 'li', 'رقم درس غير موجود');
+    }
+    if (g < 0 || g >= _gens[li].length) {
+      throw RangeError.range(g, 0, _gens[li].length - 1, 'g', 'رقم مولّد غير موجود');
+    }
+    final gen = _gens[li][g];
+    return gen.build(rng).withMeta(spec: '$li:$g:test', lessonIndex: li, level: gen.level);
+  }
+
+  /// مستوى المولّد (1 سهل، 2 متوسط، 3 صعب).
+  static int generatorLevel(int li, int g) => _gens[li][g].level;
+
   /// يعيد بناء سؤال من معرّفه. يعيد null إن كان المعرّف تالفًا.
   static GameQuestion? fromSpec(String spec) {
     try {
