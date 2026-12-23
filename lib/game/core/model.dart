@@ -57,8 +57,10 @@ class GameQuestion {
     switch (type) {
       case QType.choice:
       case QType.trueFalse:
+        if (answerIndex < 0 || answerIndex >= options.length) return '';
         return options[answerIndex];
       case QType.input:
+        if (answers.isEmpty) return '';
         return unit.isEmpty ? answers.first : '${answers.first} $unit';
       case QType.order:
         return items.join(' ← ');

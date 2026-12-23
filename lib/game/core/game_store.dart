@@ -115,6 +115,35 @@ class GameStore extends ChangeNotifier {
     await p.setStringList('g_attempts', attempts.map((e) => '$e').toList());
   }
 
+  /// يمسح الحالة المحفوظة ويعيد الافتراضيات (طريق الخروج من بيانات تالفة).
+  Future<void> reset() async {
+    onboarded = false;
+    name = '';
+    colorIndex = 0;
+    hatIndex = 0;
+    owned = {'c0', 'h0'};
+    gems = 0;
+    streak = 0;
+    bestStreak = 0;
+    lastPlayDay = 0;
+    dailyDoneDay = 0;
+    dailyCount = 0;
+    arcadeBest = 0;
+    totalCorrect = 0;
+    totalAnswered = 0;
+    perfectSessions = 0;
+    sessions = 0;
+    bestCombo = 0;
+    mistakesCleared = 0;
+    bossesDefeated = {};
+    badges = {};
+    mistakes = [];
+    mastery = List<double>.filled(totalLessons, 0);
+    attempts = List<int>.filled(totalLessons, 0);
+    await _save();
+    notifyListeners();
+  }
+
   // ───────────── مشتقات ─────────────
   int get xp => progress.xp;
   int get level => levelForXp(xp);

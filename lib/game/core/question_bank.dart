@@ -43,6 +43,12 @@ class QuestionBank {
   static int get totalFixed => List.generate(_gens.length, fixedCount).fold(0, (a, b) => a + b);
 
   static GameQuestion fixed(int li, int i) {
+    if (li < 0 || li >= allLessons.length) {
+      throw ArgumentError.value(li, 'li', 'رقم درس غير موجود');
+    }
+    if (i < 0 || i >= fixedCount(li)) {
+      throw RangeError.range(i, 0, fixedCount(li) - 1, 'i', 'رقم سؤال ثابت غير موجود');
+    }
     final lesson = allLessons[li];
     final b = _bookCount(li);
     final spec = '$li:F:$i';
@@ -82,6 +88,12 @@ class QuestionBank {
 
   // ───────────── الأسئلة المولَّدة ─────────────
   static GameQuestion generate(int li, int g, int seed) {
+    if (li < 0 || li >= _gens.length) {
+      throw ArgumentError.value(li, 'li', 'رقم درس غير موجود');
+    }
+    if (g < 0 || g >= _gens[li].length) {
+      throw RangeError.range(g, 0, _gens[li].length - 1, 'g', 'رقم مولّد غير موجود');
+    }
     final gen = _gens[li][g];
     final q = gen.build(Rng(seed));
     return q.withMeta(spec: '$li:$g:$seed', lessonIndex: li, level: gen.level);

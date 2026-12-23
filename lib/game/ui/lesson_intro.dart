@@ -9,6 +9,7 @@ import '../../widgets/math_visual_lab.dart' show MathVisualLab;
 import '../core/game_store.dart';
 import '../core/model.dart';
 import '../core/question_source.dart';
+import 'error_view.dart';
 import 'fx.dart';
 import 'launchers.dart';
 import '../core/answer_checker.dart';
@@ -89,6 +90,14 @@ class _LessonIntroScreenState extends State<LessonIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.lessonIndex < 0 || widget.lessonIndex >= allLessons.length) {
+      return ErrorView(
+        title: 'الدرس مش موجود',
+        message: 'الدرس اللي بتحاول تفتحه مش موجود في المنهج. ارجع للخريطة واختار درس تاني.',
+        actionLabel: 'رجوع',
+        onAction: () => Navigator.of(context).maybePop(),
+      );
+    }
     final bottomEnabled = canContinue || (page == 3 && revealed < lesson.steps.length);
     return Scaffold(
       backgroundColor: GC.bg,

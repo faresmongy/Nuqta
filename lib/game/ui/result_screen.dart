@@ -89,6 +89,7 @@ class _ResultScreenState extends State<ResultScreen> {
                           : _Reward(icon: Icons.check_circle_rounded, color: GC.green, label: 'صح من ${s.total}', value: s.correct),
                     ),
                   ]),
+                  if (!o.saved) _banner('⚠️', 'تعذّر حفظ نتيجة الجلسة على الجهاز، فمكافآت هذه الجلسة مش محفوظة.', GC.red),
                   if (o.newArcadeRecord) _banner('🏅', 'رقم قياسي جديد في سباق الدقيقة!', GC.gold),
                   if (o.leveledUp) _banner('🎖️', 'ارتقيت إلى المستوى ${o.newLevel}: ${store.title}', GC.orange),
                   if (o.streakIncreased && o.streak > 1) _banner('🔥', 'سلسلتك ${o.streak} أيام متتالية!', GC.orange),

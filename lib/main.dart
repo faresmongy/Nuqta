@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'game/core/game_store.dart';
 import 'game/ui/fx.dart' show gameRoute;
+import 'game/ui/error_view.dart';
 import 'game/ui/game_shell.dart';
 import 'game/ui/onboarding_screen.dart';
 import 'services/progress_store.dart';
@@ -20,19 +21,34 @@ const Color paleOrange = Color(0xFFFFF0E6);
 
 final ProgressStore progressStore = ProgressStore.instance;
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+/// يحمّل الحالة المحفوظة. يعيد null عند النجاح، أو رسالة تشرح ما فشل.
+Future<String?> loadSavedState() async {
   try {
     await progressStore.load();
     await GameStore.instance.load();
-  } catch (_) {
-    // Keep the game available even if saved progress cannot load.
+    return null;
+  } catch (error, stack) {
+    // لا نبلع الخطأ: نسجّله ونعرضه للاعب، مع طريق للخروج من الحالة التالفة.
+    debugPrint('Nuqta: could not load saved progress: $error');
+    FlutterError.reportError(FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      library: 'nuqta startup',
+      context: ErrorDescription('while loading saved progress'),
+    ));
+    return 'تعذّر تحميل تقدّمك المحفوظ من الجهاز. جرّب تحميله تاني، أو ابدأ من غير التقدّم القديم.';
   }
-  runApp(const NuqtaApp());
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final startupError = await loadSavedState();
+  runApp(NuqtaApp(startupError: startupError));
 }
 
 class NuqtaApp extends StatelessWidget {
-  const NuqtaApp({super.key});
+  final String? startupError;
+  const NuqtaApp({super.key, this.startupError});
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +125,7 @@ class NuqtaApp extends StatelessWidget {
         maxScaleFactor: 1.25,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: const NuqtaSplash(),
+      home: startupError == null ? const NuqtaSplash() : StartupErrorScreen(message: startupError!),
     );
   }
 }
@@ -234,3 +250,56 @@ class _BrandImage extends StatelessWidget {
       );
 }
 
+/// تظهر لو فشل تحميل الحالة المحفوظة: تشرح المشكلة، وتسمح بإعادة المحاولة
+/// أو بالبدء من تقدّم جديد بدل أن يتوقف التطبيق.
+class StartupErrorScreen extends StatefulWidget {
+  final String message;
+  const StartupErrorScreen({super.key, required this.message});
+
+  @override
+  State<StartupErrorScreen> createState() => _StartupErrorScreenState();
+}
+
+class _StartupErrorScreenState extends State<StartupErrorScreen> {
+  bool busy = false;
+
+  Future<void> _retry() async {
+    if (busy) return;
+    setState(() => busy = true);
+    final error = await loadSavedState();
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pushReplacement(appRoute(const NuqtaSplash()));
+      return;
+    }
+    setState(() => busy = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  Future<void> _startFresh() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await progressStore.reset();
+      await GameStore.instance.reset();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(appRoute(const NuqtaSplash()));
+    } catch (error) {
+      debugPrint('Nuqta: could not reset saved progress: $error');
+      if (!mounted) return;
+      setState(() => busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر مسح البيانات المحفوظة. جرّب تقفل التطبيق وتفتحه تاني.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ErrorView(
+        title: 'تعذّر تحميل التقدّم',
+        message: widget.message,
+        icon: Icons.save_outlined,
+        actionLabel: busy ? 'بيحاول...' : 'حاول تاني',
+        onAction: _retry,
+        secondaryLabel: 'ابدأ من غير التقدّم القديم',
+        onSecondary: _startFresh,
+      );
+}

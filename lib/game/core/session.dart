@@ -46,6 +46,9 @@ class SessionOutcome {
   final List<BadgeDef> newBadges;
   final bool firstClear;
   final bool newArcadeRecord;
+
+  /// هل نجح حفظ نتيجة الجلسة؟ false يعني أن التطبيق عرض النتيجة ولم يحفظها.
+  final bool saved;
   const SessionOutcome({
     this.xp = 0,
     this.gems = 0,
@@ -57,5 +60,6 @@ class SessionOutcome {
     this.newBadges = const [],
     this.firstClear = false,
     this.newArcadeRecord = false,
+    this.saved = true,
   });
 }

@@ -105,8 +105,9 @@ class _ArcadeScreenState extends State<ArcadeScreen> {
     SessionOutcome outcome;
     try {
       outcome = await store.finishSession(summary);
-    } catch (_) {
-      outcome = const SessionOutcome();
+    } catch (error) {
+      debugPrint('Nuqta: could not save session result: $error');
+      outcome = const SessionOutcome(saved: false);
     }
     if (!mounted) return;
     Sfx.win();

@@ -85,6 +85,17 @@ class ProgressStore extends ChangeNotifier {
     }
   }
 
+  /// يمسح التقدم المحفوظ ويعيد الحالة الافتراضية (طريق الخروج من بيانات تالفة).
+  Future<void> reset() async {
+    final p = _prefs ??= await PrefsStore.open();
+    xp = 0;
+    bestStars = List<int>.filled(totalLessons, 0);
+    lessonsAttempted = 0;
+    await p.setInt('faris_xp', 0);
+    await _writeStars();
+    notifyListeners();
+  }
+
   Future<void> _writeStars() async {
     await _prefs?.setStringList('faris_stars', bestStars.map((v) => '$v').toList());
   }
